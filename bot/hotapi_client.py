@@ -166,7 +166,7 @@ class HotAPIClient:
             base_url=self.base_url,
             headers={
                 "Authorization": f"Bearer {api_key.strip()}",
-                "User-Agent": "hotapi-telegram-video-bot/0.1.0",
+                "User-Agent": "hotapi-telegram-video-bot/0.2.0",
             },
             timeout=httpx.Timeout(request_timeout_seconds),
             transport=transport,

@@ -5,9 +5,13 @@ from __future__ import annotations
 import pytest
 
 from bot.models import (
+    IMAGE_MODELS,
+    VIDEO_MODELS,
     build_image_to_video_request,
     build_text_to_image_request,
     build_text_to_video_request,
+    get_image_model_by_short_id,
+    get_video_model_by_short_id,
 )
 
 
@@ -55,28 +59,40 @@ def test_seedance_i2v_omits_ratio() -> None:
     assert "ratio" not in payload
 
 
-def test_w30_and_happywan_i2v_include_ratio_and_clamp_duration() -> None:
+def test_w30_and_happywan_specs_and_clamping() -> None:
     w_path, w_payload = build_image_to_video_request(
         "w3.0-spicy",
         "https://cdn.example.com/frame.png",
-        duration_seconds=2,
+        duration_seconds=-1,  # Wan 3.0 does not support auto duration -> clamped to min 2
         resolution="720p",
-        ratio="16:9",
+        ratio="21:9",  # unsupported on w3.0-spicy -> omitted
     )
     assert w_path == "/v1/w3.0-spicy/image-to-video"
     assert w_payload["duration_seconds"] == 2
     assert w_payload["resolution"] == "720p"
-    assert w_payload["ratio"] == "16:9"
+    assert "ratio" not in w_payload
 
     h_path, h_payload = build_text_to_video_request(
-        "happywan-unrestricted-spicy",
+        "happywan-spicy",
         "rain on glass",
-        duration_seconds=25,  # clamped to max 15
+        duration_seconds=60,  # clamped to max 45
         resolution="1080p",
+        ratio="16:9",
     )
-    assert h_path == "/v1/happywan-unrestricted-spicy/text-to-video"
-    assert h_payload["duration_seconds"] == 15
+    assert h_path == "/v1/happywan-spicy/text-to-video"
+    assert h_payload["duration_seconds"] == 45
     assert h_payload["resolution"] == "1080p"
+    assert h_payload["ratio"] == "16:9"
+
+    _, h_auto = build_text_to_video_request("happywan-spicy", "waves", duration_seconds=-1)
+    assert h_auto["duration_seconds"] == -1
+
+
+def test_short_id_lookups_are_unique() -> None:
+    for spec in VIDEO_MODELS.values():
+        assert get_video_model_by_short_id(spec.short_id) == spec
+    for spec in IMAGE_MODELS.values():
+        assert get_image_model_by_short_id(spec.short_id) == spec
 
 
 def test_t2i_builders_match_live_paths() -> None:
