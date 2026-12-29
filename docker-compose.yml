@@ -1,0 +1,12 @@
+services:
+  bot:
+    build: .
+    container_name: hotapi-telegram-video-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
